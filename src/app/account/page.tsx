@@ -5,6 +5,7 @@ import { CustomerSwitcher } from "@/components/account/customer-switcher";
 import { InvoicesCard } from "@/components/account/invoices-card";
 import { SubscriptionCard } from "@/components/account/subscription-card";
 import { UsageCard } from "@/components/account/usage-card";
+import { Assistant } from "@/components/assistant/assistant";
 import { DEMO_TODAY } from "@/data/demo-date";
 import {
   findCustomer,
@@ -52,6 +53,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
           <AuditLogCard entries={listAuditLog(customer.id)} />
         </div>
       </div>
+      <Assistant variant="popup" customerId={customer.id} customerName={customer.name} />
     </>
   );
 }
