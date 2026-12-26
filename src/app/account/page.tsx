@@ -18,6 +18,7 @@ import {
 } from "@/data/store";
 import { formatDate } from "@/domain/dates";
 import { checkUsage } from "@/domain/limits";
+import { resetDemo } from "./actions";
 
 export const metadata: Metadata = { title: "Account" };
 
@@ -29,6 +30,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
 
   const subscription = getSubscription(customer.id);
   const plan = getPlan(subscription.planId);
+  const { scheduledChange } = subscription;
 
   return (
     <>
@@ -42,11 +44,21 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
             customers={customers.map(({ id, name }) => ({ id, name }))}
             selectedId={customer.id}
           />
-          <p className="text-sm text-muted">Demo date: {formatDate(DEMO_TODAY)}</p>
+          <form action={resetDemo} className="text-sm text-muted">
+            Demo date: {formatDate(DEMO_TODAY)}.{" "}
+            <button type="submit" className="underline hover:text-accent">
+              Reset demo data
+            </button>
+          </form>
         </div>
       </div>
       <div className="grid gap-5 md:grid-cols-2">
-        <SubscriptionCard subscription={subscription} plan={plan} platform={customer.platform} />
+        <SubscriptionCard
+          subscription={subscription}
+          plan={plan}
+          scheduledPlan={scheduledChange && getPlan(scheduledChange.planId)}
+          platform={customer.platform}
+        />
         <UsageCard checks={checkUsage(getUsage(customer.id), plan.limits)} />
         <div className="grid gap-5 md:col-span-2">
           <InvoicesCard invoices={listInvoices(customer.id)} />

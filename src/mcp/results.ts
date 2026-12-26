@@ -12,14 +12,20 @@ export function jsonResult(data: Record<string, unknown>): CallToolResult {
   };
 }
 
-/** Runs `read` for a known customer. An unknown id becomes an error result the model can explain. */
+/** An error the model can read and explain. */
+export function errorResult(message: string): CallToolResult {
+  return { isError: true, content: [{ type: "text", text: message }] };
+}
+
+export function unknownCustomer(customerId: string): CallToolResult {
+  return errorResult(`No customer with id ${customerId}`);
+}
+
+/** Runs `read` for a known customer. */
 export function customerResult(
   customerId: string,
   read: (customer: Customer) => Record<string, unknown>,
 ): CallToolResult {
   const customer = findCustomer(customerId);
-  if (!customer) {
-    return { isError: true, content: [{ type: "text", text: `No customer with id ${customerId}` }] };
-  }
-  return jsonResult(read(customer));
+  return customer ? jsonResult(read(customer)) : unknownCustomer(customerId);
 }

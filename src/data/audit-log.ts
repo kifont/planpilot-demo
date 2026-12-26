@@ -8,6 +8,7 @@ export const auditLog: AuditLogEntry[] = [
     action: "change_plan",
     before: { planId: "free", interval: "month" },
     after: { planId: "pro", interval: "month" },
+    effectiveDate: "2026-10-03",
     idempotencyKey: "seed-emma-free-to-pro",
   },
   {
@@ -17,6 +18,7 @@ export const auditLog: AuditLogEntry[] = [
     action: "change_plan",
     before: { planId: "pro", interval: "month" },
     after: { planId: "pro", interval: "year" },
+    effectiveDate: "2026-09-10",
     idempotencyKey: "seed-noah-monthly-to-yearly",
   },
 ];

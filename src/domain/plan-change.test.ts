@@ -27,6 +27,7 @@ function quote({ from = "pro", to, interval, subscription, overrides }: Scenario
       currentPeriodStart: "2026-12-03",
       currentPeriodEnd: "2027-01-03",
       cancelAtPeriodEnd: false,
+      scheduledChange: null,
       ...subscription,
     },
     usage: { customerId: "cus_test", notesCount: 10, storageUsedGb: 0.5, members: 1 },
@@ -82,6 +83,18 @@ describe("quotePlanChange: changes that start today", () => {
     expect(
       quote({ to: "team", interval: "month", subscription: { status: "trialing" } }),
     ).toMatchObject({ effective: "today", credit: 0, amountDueToday: 2499 });
+  });
+});
+
+describe("quotePlanChange: cancelling a scheduled change", () => {
+  it("keeps the current plan for free", () => {
+    const scheduledChange = { planId: "free", interval: "month" } as const;
+    expect(quote({ to: "pro", interval: "month", subscription: { scheduledChange } })).toMatchObject({
+      effective: "today",
+      amountDueToday: 0,
+      renewalDate: "2027-01-03",
+      renewalPrice: 999,
+    });
   });
 });
 
@@ -142,6 +155,13 @@ describe("quotePlanChange: rejections", () => {
 
   it("rejects the current plan and interval", () => {
     expect(quote({ to: "pro", interval: "month" })).toMatchObject({ ok: false, reason: "no_change" });
+  });
+
+  it("rejects a change that is already scheduled", () => {
+    const scheduledChange = { planId: "pro", interval: "month" } as const;
+    expect(
+      quote({ from: "team", to: "pro", interval: "month", subscription: { scheduledChange } }),
+    ).toMatchObject({ ok: false, reason: "no_change", message: expect.stringContaining("already scheduled") });
   });
 
   it("ignores the interval on the Free plan, which has no price", () => {

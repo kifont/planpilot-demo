@@ -8,6 +8,7 @@ import type {
   IsoDate,
   Plan,
   PlanId,
+  PlanSelection,
   Platform,
   Subscription,
   Usage,
@@ -65,12 +66,17 @@ export function planPrice(plan: Plan, interval: BillingInterval): Cents {
   return interval === "year" ? plan.yearlyPrice : plan.monthlyPrice;
 }
 
+/** The Free plan has no price, so its billing interval makes no difference. */
+function isSameSelection(a: PlanSelection, b: PlanSelection): boolean {
+  return a.planId === b.planId && (a.planId === "free" || a.interval === b.interval);
+}
+
 function reject(reason: PlanChangeRejection, message: string): PlanChangeRejected {
   return { ok: false, reason, message };
 }
 
 function findRejection(input: PlanChangeInput): PlanChangeRejected | null {
-  const { customer, subscription, usage, currentPlan, targetPlan, targetInterval } = input;
+  const { customer, subscription, usage, targetPlan, targetInterval } = input;
 
   if (customer.platform !== "web") {
     return reject(
@@ -91,9 +97,15 @@ function findRejection(input: PlanChangeInput): PlanChangeRejected | null {
     );
   }
 
-  const samePlan = currentPlan.id === targetPlan.id;
-  if (samePlan && (targetPlan.id === "free" || subscription.interval === targetInterval)) {
-    return reject("no_change", `The subscription is already on ${targetPlan.name} with this billing.`);
+  // Choosing the current plan again is a real change when it cancels a scheduled one.
+  const target = { planId: targetPlan.id, interval: targetInterval };
+  if (isSameSelection(subscription.scheduledChange ?? subscription, target)) {
+    return reject(
+      "no_change",
+      subscription.scheduledChange
+        ? `The change to ${targetPlan.name} is already scheduled for the renewal day.`
+        : `The subscription is already on ${targetPlan.name} with this billing.`,
+    );
   }
 
   const exceeded = checkUsage(usage, targetPlan.limits).filter(({ status }) => status === "over");

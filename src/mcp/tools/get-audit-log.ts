@@ -2,9 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { listAuditLog } from "@/data/store";
 import { customerResult, READ_ONLY } from "../results";
-import { customerIdSchema, intervalSchema, planIdSchema } from "../schemas";
-
-const selectionSchema = z.object({ planId: planIdSchema, interval: intervalSchema });
+import { customerIdSchema, dateSchema, planSelectionSchema } from "../schemas";
 
 const outputSchema = {
   entries: z.array(
@@ -12,8 +10,9 @@ const outputSchema = {
       id: z.string(),
       at: z.iso.datetime(),
       action: z.enum(["change_plan"]),
-      before: selectionSchema,
-      after: selectionSchema,
+      before: planSelectionSchema,
+      after: planSelectionSchema,
+      effectiveDate: dateSchema.describe("The day the new plan takes over"),
     }),
   ),
 };
@@ -32,12 +31,13 @@ export function registerGetAuditLog(server: McpServer) {
     },
     ({ customerId }) =>
       customerResult(customerId, () => ({
-        entries: listAuditLog(customerId).map(({ id, at, action, before, after }) => ({
+        entries: listAuditLog(customerId).map(({ id, at, action, before, after, effectiveDate }) => ({
           id,
           at,
           action,
           before,
           after,
+          effectiveDate,
         })),
       })),
   );
