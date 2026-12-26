@@ -16,6 +16,7 @@ export const subscriptions: Subscription[] = [
     currentPeriodStart: "2026-12-03",
     currentPeriodEnd: "2027-01-03",
     cancelAtPeriodEnd: false,
+    scheduledChange: null,
   },
   {
     customerId: "cus_lucas",
@@ -25,6 +26,7 @@ export const subscriptions: Subscription[] = [
     currentPeriodStart: "2026-12-08",
     currentPeriodEnd: "2027-01-08",
     cancelAtPeriodEnd: false,
+    scheduledChange: null,
   },
   {
     customerId: "cus_sofia",
@@ -34,6 +36,7 @@ export const subscriptions: Subscription[] = [
     currentPeriodStart: "2026-06-20",
     currentPeriodEnd: "2027-06-20",
     cancelAtPeriodEnd: false,
+    scheduledChange: null,
   },
   {
     customerId: "cus_noah",
@@ -43,6 +46,7 @@ export const subscriptions: Subscription[] = [
     currentPeriodStart: "2026-09-10",
     currentPeriodEnd: "2027-09-10",
     cancelAtPeriodEnd: false,
+    scheduledChange: null,
   },
 ];
 

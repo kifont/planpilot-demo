@@ -33,6 +33,8 @@ export interface Customer {
   platform: Platform;
 }
 
+export type PlanSelection = Pick<Subscription, "planId" | "interval">;
+
 export interface Subscription {
   customerId: string;
   planId: PlanId;
@@ -42,6 +44,8 @@ export interface Subscription {
   /** Renewal day. The current period covers every day before it. */
   currentPeriodEnd: IsoDate;
   cancelAtPeriodEnd: boolean;
+  /** A downgrade or shorter interval that takes over on `currentPeriodEnd`. */
+  scheduledChange: PlanSelection | null;
 }
 
 export interface InvoiceLineItem {
@@ -66,8 +70,6 @@ export interface Usage {
   members: number;
 }
 
-export type PlanSelection = Pick<Subscription, "planId" | "interval">;
-
 export interface AuditLogEntry {
   id: string;
   /** ISO 8601 timestamp in UTC. */
@@ -76,5 +78,7 @@ export interface AuditLogEntry {
   action: "change_plan";
   before: PlanSelection;
   after: PlanSelection;
+  /** The day `after` takes over: the day of the change, or the renewal day. */
+  effectiveDate: IsoDate;
   idempotencyKey: string;
 }

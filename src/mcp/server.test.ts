@@ -1,7 +1,8 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { resetStore } from "@/data/store";
 import { createMcpServer } from "./server";
 
 /** Goes through a real MCP client, so input and output schemas are checked on every call. */
@@ -13,6 +14,8 @@ beforeAll(async () => {
   await client.connect(clientTransport);
   await client.listTools();
 });
+
+beforeEach(resetStore);
 
 afterAll(() => client.close());
 
@@ -27,7 +30,7 @@ async function read(name: string, args?: Record<string, unknown>) {
 }
 
 describe("tool list", () => {
-  it("offers only read-only tools, each with a title and a description", async () => {
+  it("describes every tool and marks change_plan as the only one that writes", async () => {
     const { tools } = await client.listTools();
     expect(tools.map(({ name }) => name)).toEqual([
       "list_plans",
@@ -35,12 +38,13 @@ describe("tool list", () => {
       "list_invoices",
       "get_usage",
       "preview_plan_change",
+      "change_plan",
       "get_audit_log",
     ]);
-    for (const { title, description, annotations } of tools) {
+    for (const { name, title, description, annotations } of tools) {
       expect(title).toBeTruthy();
       expect(description).toBeTruthy();
-      expect(annotations?.readOnlyHint).toBe(true);
+      expect(annotations?.readOnlyHint).toBe(name !== "change_plan");
     }
   });
 });
@@ -80,6 +84,7 @@ describe("get_subscription", () => {
       currentPeriodStart: "2026-12-03",
       currentPeriodEnd: "2027-01-03",
       cancelAtPeriodEnd: false,
+      scheduledChange: null,
     });
   });
 });
@@ -164,6 +169,56 @@ describe("preview_plan_change", () => {
   });
 });
 
+describe("change_plan", () => {
+  const toYearly = {
+    customerId: "cus_emma",
+    targetPlanId: "pro",
+    interval: "year",
+    idempotencyKey: "key-00000001",
+  };
+
+  it("changes the plan, and the other tools show it", async () => {
+    expect(await read("change_plan", toYearly)).toMatchObject({
+      status: "changed",
+      rejection: null,
+      quote: { effective: "today", amountDueToday: "€93.78", renewalDate: "2027-12-15" },
+    });
+
+    const customerId = "cus_emma";
+    expect(await read("get_subscription", { customerId })).toMatchObject({
+      interval: "year",
+      price: "€99.90",
+      currentPeriodEnd: "2027-12-15",
+    });
+    expect(await read("list_invoices", { customerId, limit: 1 })).toMatchObject({
+      invoices: [{ id: "inv_1014", date: "2026-12-15", amount: "€93.78", status: "paid" }],
+    });
+    expect((await read("get_audit_log", { customerId }))?.entries).toHaveLength(2);
+  });
+
+  it("returns the first result for a repeated key", async () => {
+    const first = await read("change_plan", toYearly);
+    expect(await read("change_plan", toYearly)).toEqual({ ...first, status: "already_changed" });
+  });
+
+  it("returns an error when the key was used for another change", async () => {
+    await read("change_plan", toYearly);
+    expect((await call("change_plan", { ...toYearly, targetPlanId: "team" })).isError).toBe(true);
+  });
+
+  it("rejects a store-managed subscription", async () => {
+    expect(await read("change_plan", { ...toYearly, customerId: "cus_sofia", targetPlanId: "team" })).toEqual({
+      status: "rejected",
+      rejection: { reason: "managed_in_store", message: expect.stringContaining("App Store") },
+      quote: null,
+    });
+  });
+
+  it("requires an idempotency key", async () => {
+    expect((await call("change_plan", { ...toYearly, idempotencyKey: undefined })).isError).toBe(true);
+  });
+});
+
 describe("get_audit_log", () => {
   it("returns past plan changes without the internal idempotency key", async () => {
     expect(await read("get_audit_log", { customerId: "cus_noah" })).toEqual({
@@ -174,6 +229,7 @@ describe("get_audit_log", () => {
           action: "change_plan",
           before: { planId: "pro", interval: "month" },
           after: { planId: "pro", interval: "year" },
+          effectiveDate: "2026-09-10",
         },
       ],
     });
@@ -190,6 +246,7 @@ describe("unknown customer", () => {
     ["list_invoices", {}],
     ["get_usage", {}],
     ["preview_plan_change", { targetPlanId: "team", interval: "month" }],
+    ["change_plan", { targetPlanId: "team", interval: "month", idempotencyKey: "key-00000001" }],
     ["get_audit_log", {}],
   ])("%s returns an error the model can explain", async (name, args) => {
     expect(await call(name, { ...args, customerId: "cus_nobody" })).toEqual({

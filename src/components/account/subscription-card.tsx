@@ -2,6 +2,7 @@ import { Badge, type BadgeTone } from "@/components/badge";
 import { Card } from "@/components/card";
 import { formatDate } from "@/domain/dates";
 import { formatMoney } from "@/domain/money";
+import { describeSelection } from "@/domain/apply-plan-change";
 import { planPrice, STORE_NAMES } from "@/domain/plan-change";
 import type { Plan, Platform, Subscription, SubscriptionStatus } from "@/domain/types";
 
@@ -31,11 +32,18 @@ function getNotice(platform: Platform, status: SubscriptionStatus): string | nul
 interface SubscriptionCardProps {
   subscription: Subscription;
   plan: Plan;
+  /** The plan of `subscription.scheduledChange`, when there is one. */
+  scheduledPlan: Plan | null;
   platform: Platform;
 }
 
-export function SubscriptionCard({ subscription, plan, platform }: SubscriptionCardProps) {
-  const { status, interval, currentPeriodEnd, cancelAtPeriodEnd } = subscription;
+export function SubscriptionCard({
+  subscription,
+  plan,
+  scheduledPlan,
+  platform,
+}: SubscriptionCardProps) {
+  const { status, interval, currentPeriodEnd, cancelAtPeriodEnd, scheduledChange } = subscription;
   const badge = statusBadges[status];
   const notice = getNotice(platform, status);
   const isEnding = cancelAtPeriodEnd || status === "canceled";
@@ -49,6 +57,12 @@ export function SubscriptionCard({ subscription, plan, platform }: SubscriptionC
       <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
         <dt className="text-muted">{isEnding ? "Ends on" : "Renews on"}</dt>
         <dd>{formatDate(currentPeriodEnd)}</dd>
+        {scheduledChange && scheduledPlan && (
+          <>
+            <dt className="text-muted">Changes then to</dt>
+            <dd>{describeSelection(scheduledPlan, scheduledChange)}</dd>
+          </>
+        )}
         <dt className="text-muted">Billed through</dt>
         <dd>{billedThrough[platform]}</dd>
       </dl>

@@ -1,4 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { registerChangePlan } from "./tools/change-plan";
 import { registerGetAuditLog } from "./tools/get-audit-log";
 import { registerGetSubscription } from "./tools/get-subscription";
 import { registerGetUsage } from "./tools/get-usage";
@@ -13,6 +14,7 @@ export function createMcpServer(): McpServer {
   registerListInvoices(server);
   registerGetUsage(server);
   registerPreviewPlanChange(server);
+  registerChangePlan(server);
   registerGetAuditLog(server);
   return server;
 }

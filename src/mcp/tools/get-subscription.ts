@@ -5,7 +5,14 @@ import { getPlan, getSubscription } from "@/data/store";
 import { formatMoney } from "@/domain/money";
 import { planPrice } from "@/domain/plan-change";
 import { customerResult, READ_ONLY } from "../results";
-import { customerIdSchema, dateSchema, intervalSchema, moneySchema, planIdSchema } from "../schemas";
+import {
+  customerIdSchema,
+  dateSchema,
+  intervalSchema,
+  moneySchema,
+  planIdSchema,
+  planSelectionSchema,
+} from "../schemas";
 
 const outputSchema = {
   today: dateSchema,
@@ -18,6 +25,9 @@ const outputSchema = {
   currentPeriodStart: dateSchema,
   currentPeriodEnd: dateSchema,
   cancelAtPeriodEnd: z.boolean(),
+  scheduledChange: planSelectionSchema
+    .nullable()
+    .describe("Plan and interval that take over on currentPeriodEnd, null when none is scheduled"),
 };
 
 export function registerGetSubscription(server: McpServer) {
@@ -50,6 +60,7 @@ export function registerGetSubscription(server: McpServer) {
           currentPeriodStart: subscription.currentPeriodStart,
           currentPeriodEnd: subscription.currentPeriodEnd,
           cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+          scheduledChange: subscription.scheduledChange,
         };
       }),
   );
