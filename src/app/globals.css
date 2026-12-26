@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --color-paper: #f6f7f4;
+  --color-ink: #17231d;
+  --color-muted: #5a675f;
+  --color-line: #dce1da;
+  --color-accent: #1f6b4a;
+  --color-accent-soft: #e2efe7;
+}
