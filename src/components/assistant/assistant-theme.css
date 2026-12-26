@@ -1,0 +1,9 @@
+/* AI Connect's chat and connect window in the site's palette. */
+:root {
+  --aic-ink: #17231d;
+  --aic-muted: #5a675f;
+  --aic-ground: #f6f7f4;
+  --aic-border: #dce1da;
+  --aic-accent: #1f6b4a;
+  --aic-focus: #1f6b4a;
+}
